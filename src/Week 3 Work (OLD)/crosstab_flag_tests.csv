@@ -1,0 +1,12 @@
+flag,overall_pct,p_value,cramers_v,highest_cluster,lowest_cluster
+math,7.901324857247335,0.0,0.46292981336977024,1: Calculations,0: AI and models
+is_code,34.239543191471405,0.0,0.45227273213873964,2: Programming,6: Creative writing
+criteria.real_world,58.70439650080167,0.0,0.4334207867251897,2: Programming,6: Creative writing
+creative_writing,8.09119293409468,0.0,0.4247892184640881,6: Creative writing,8: Comparison and shopping
+criteria.specificity,61.774633624933195,0.0,0.37879753259734583,2: Programming,6: Creative writing
+criteria.technical_accuracy,63.676127253804395,0.0,0.36709242045886425,2: Programming,6: Creative writing
+criteria.domain_knowledge,81.7853224944446,0.0,0.3436568645192318,2: Programming,6: Creative writing
+criteria.creativity,53.65812494725887,0.0,0.3242672296938728,7: Business and Education,1: Calculations
+criteria.problem_solving,70.30603921127394,0.0,0.312330881079777,2: Programming,6: Creative writing
+criteria.complexity,53.59342915811089,0.0,0.2944736710557703,2: Programming,6: Creative writing
+if,18.986807684734607,0.0,0.21038645721377416,2: Programming,3: Explanations

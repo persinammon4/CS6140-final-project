@@ -1,0 +1,11 @@
+cluster_name,<1.25x,1.25-1.5x,1.5-2x,2-3x,3x+
+0: AI and models,511,348,463,413,491
+1: Calculations,1053,798,932,986,1163
+2: Programming,887,621,784,775,777
+3: Explanations,1381,997,1260,1181,1109
+4: Generating/Building,1096,726,906,946,1124
+5: Troubleshooting,1930,1371,1797,1872,1947
+6: Creative writing,2030,1367,1774,1698,1961
+7: Business and Education,1321,887,1132,1085,1186
+8: Comparison and shopping,1277,963,1323,1351,1552
+All votes,11486,8078,10371,10307,11310

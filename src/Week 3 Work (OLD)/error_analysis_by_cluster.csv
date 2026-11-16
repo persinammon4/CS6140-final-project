@@ -1,0 +1,11 @@
+cluster,n,fail_rate,median_length_ratio_fail,median_length_ratio_win,longer_is_refusal_fail,longer_is_refusal_win,shorter_more_formatting_fail,shorter_more_formatting_win
+0: AI and models,2226.0,0.37,1.539,1.861,0.016,0.019,0.245,0.176
+1: Calculations,4932.0,0.455,1.728,1.867,0.008,0.008,0.246,0.176
+2: Programming,3844.0,0.437,1.629,1.813,0.002,0.003,0.233,0.205
+3: Explanations,5928.0,0.379,1.574,1.799,0.004,0.004,0.228,0.164
+4: Generating/Building,4798.0,0.382,1.583,1.946,0.068,0.042,0.228,0.217
+5: Troubleshooting,8917.0,0.409,1.636,1.922,0.013,0.008,0.213,0.169
+6: Creative writing,8830.0,0.413,1.637,1.845,0.028,0.02,0.187,0.152
+7: Business and Education,5611.0,0.377,1.518,1.863,0.01,0.009,0.252,0.176
+8: Comparison and shopping,6466.0,0.366,1.585,2.021,0.016,0.009,0.245,0.162
+All votes,51552.0,0.4,1.611,1.884,0.018,0.013,0.226,0.174

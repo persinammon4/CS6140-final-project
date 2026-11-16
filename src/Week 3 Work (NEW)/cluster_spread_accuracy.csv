@@ -1,0 +1,11 @@
+cluster,n,longer_wins,ci_low,ci_high
+0: AI and models,2226,0.6298,0.6099,0.6503
+1: Calculations,4932,0.5446,0.5312,0.5585
+2: Programming,3844,0.5635,0.5469,0.5787
+3: Explanations,5928,0.6215,0.6086,0.6342
+4: Generating/Building,4798,0.618,0.6041,0.6309
+5: Troubleshooting,8917,0.5906,0.5804,0.6011
+6: Creative writing,8830,0.5865,0.5758,0.5972
+7: Business and Education,5611,0.6225,0.6096,0.6353
+8: Comparison and shopping,6466,0.6342,0.6225,0.6455
+All votes,51552,0.6002,0.5957,0.6044
