@@ -14,6 +14,4 @@ streamlit run app.py
 ```
 and navigate to `http://localhost:8501` to view the interactive app.
 
-Alternatively, navigate to the GitHub page.
-
-T
+We are collecting a test dataset for the models; if interested in contributing, feel free to submit a PR with a csv of message history, predicted best LLM, and user-chosen best LLM (download button unimplemented).

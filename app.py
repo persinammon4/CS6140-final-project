@@ -106,11 +106,15 @@ def get_llm_responses(messages, cluster_id):
     for model in CLUSTERS[cluster_id]["top_models"]:
         client = CLIENTS[model]
 
+        # hardcoding updates for deprecated models
+        if model == "claude-opus-4-20250514":
+            model = "claude-opus-4-8"
+        elif model == "gemini-2.5-pro":
+            model = "gemini-3.8-flash"
+        elif model == "gemini-2.5-flash":
+            model = "gemini-3.5-flash-lite"
+
         if model.startswith("gemini"):
-            if model == "gemini-2.5-pro":
-                model = "gemini-3.8-flash"
-            elif model == "gemini-2.5-flash":
-                model = "gemini-3.5-flash-lite"
 
             gemini_messages = [
             {
@@ -222,35 +226,156 @@ if "feedback" not in st.session_state:
 # -----------------------------
 # Classification
 # -----------------------------
+
+@st.cache_resource
+def load_embedding_model():
+    return SentenceTransformer(
+        "sentence-transformers/all-MiniLM-L6-v2"
+    )
+
+
 def classify_session(messages):
-    """Classify a conversation using distance to closest k-means centroid."""
+    """Classify a conversation using distance to the closest K-means centroid."""
 
-    user_text = " ".join(
-        msg["content"].lower()
+    # Extract all user messages
+    user_messages = [
+        msg["content"].strip()
         for msg in messages
-        if msg["role"] == "user"
-    ) # takes all user messages until this point
+        if msg.get("role") == "user" and msg.get("content", "").strip()
+    ]
 
-    # codes, uniques = pd.factorize(user_text)
+    # No messages yet: default to cluster 0
+    if not user_messages:
+        return 0
 
-    # #embed it
-    # model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
-    # emb = model.encode(list(uniques), batch_size=128, show_progress_bar=True,
-    #                 normalize_embeddings=True).astype("float32")
+    # Load embedding model
+    model = load_embedding_model()
 
-    # # find distance
-    # def dist(x,y):
-    #     # dist between two points in space, Euclidean
-    #     pass
+    # Embed each user message
+    embeddings = model.encode(
+        user_messages,
+        normalize_embeddings=True,
+        convert_to_numpy=True
+    ).astype("float32")
 
-    # scores = dict()
+    # Average embeddings to represent the entire conversation
+    conversation_embedding = np.mean(
+        embeddings,
+        axis=0
+    )
 
-    # for cluster, info in CLUSTERS.items():
-    #     scores[cluster] = dist(info["centroid"], emb)
+    # Normalize the average embedding
+    norm = np.linalg.norm(conversation_embedding)
 
-    # return min(scores, key=scores.get) # returns cluster name
-    return 0
-    
+    if norm > 0:
+        conversation_embedding /= norm
+
+    # Calculate Euclidean distance to each centroid
+    scores = {}
+
+    for cluster, info in CLUSTERS.items():
+        centroid = np.asarray(
+            info["centroid"],
+            dtype="float32"
+        )
+
+        scores[cluster] = np.linalg.norm(
+            conversation_embedding - centroid
+        )
+
+    # Return the closest centroid
+    return min(scores, key=scores.get)
+
+
+def calculate_model_metrics(sessions):
+
+    comparisons = []
+
+    for session in sessions.values():
+        for msg in session["messages"]:
+
+            if "comparison_id" not in msg:
+                continue
+
+            actual = msg.get("selected_model")
+
+            if actual is None:
+                continue
+
+            # Support comparisons created before predicted_model was added
+            predicted = msg.get("predicted_model")
+
+            if predicted is None:
+                cluster_id = msg["cluster_id"]
+                models = CLUSTERS[cluster_id]["top_models"]
+                predicted = models[0] if models else None
+
+            if predicted is not None:
+                comparisons.append({
+                    "predicted": predicted,
+                    "actual": actual
+                })
+
+    if not comparisons:
+        return None, None
+
+    labels = sorted(set(
+        [x["predicted"] for x in comparisons] +
+        [x["actual"] for x in comparisons]
+    ))
+
+    correct = sum(
+        x["predicted"] == x["actual"]
+        for x in comparisons
+    )
+
+    accuracy = correct / len(comparisons)
+
+    results = []
+
+    for model in labels:
+
+        tp = sum(
+            x["predicted"] == model and x["actual"] == model
+            for x in comparisons
+        )
+
+        fp = sum(
+            x["predicted"] == model and x["actual"] != model
+            for x in comparisons
+        )
+
+        fn = sum(
+            x["predicted"] != model and x["actual"] == model
+            for x in comparisons
+        )
+
+        precision = tp / (tp + fp) if tp + fp else 0
+        recall = tp / (tp + fn) if tp + fn else 0
+
+        results.append({
+            "Model": model,
+            "Precision": precision,
+            "Recall": recall,
+            "Correct": tp,
+            "Predicted": tp + fp,
+            "Selected": tp + fn
+        })
+
+    metrics = pd.DataFrame(results)
+
+    macro_precision = metrics["Precision"].mean()
+    macro_recall = metrics["Recall"].mean()
+
+    summary = {
+        "accuracy": accuracy,
+        "precision": macro_precision,
+        "recall": macro_recall,
+        "total": len(comparisons),
+        "correct": correct
+    }
+
+    return summary, metrics
 
 # -----------------------------
 # Sidebar: session management
@@ -315,6 +440,59 @@ with st.sidebar:
         f"Total sessions: {len(st.session_state.sessions)}"
     )
 
+    
+    st.divider()
+    st.header("Model Evaluation")
+
+    summary, model_metrics = calculate_model_metrics(
+        st.session_state.sessions
+    )
+
+    if summary is None:
+        st.caption("Select model responses to start evaluating predictions.")
+
+    else:
+        st.metric(
+            "Prediction Accuracy",
+            f"{summary['accuracy']:.1%}",
+            help="Percentage of comparisons where the predicted best model matched the user's selection."
+        )
+
+        st.caption(
+            f"{summary['correct']} correct predictions out of "
+            f"{summary['total']} completed comparisons"
+        )
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.metric(
+                "Macro Precision",
+                f"{summary['precision']:.1%}"
+            )
+
+        with col2:
+            st.metric(
+                "Macro Recall",
+                f"{summary['recall']:.1%}"
+            )
+
+        st.markdown("**Per-model performance**")
+
+        display_metrics = model_metrics.copy()
+
+        for col in ["Precision", "Recall"]:
+            display_metrics[col] = display_metrics[col].map(
+                lambda x: f"{x:.1%}"
+            )
+
+        st.dataframe(
+            display_metrics,
+            hide_index=True,
+            use_container_width=True
+        )
+
+
 # -----------------------------
 # Main chat interface
 # -----------------------------
@@ -341,7 +519,7 @@ with col2:
                     border-radius:8px;
                     text-align:center;
                     font-weight:bold;">
-            {cluster}
+            {cluster+1}
         </div>
         """,
         unsafe_allow_html=True
@@ -417,6 +595,8 @@ if prompt := st.chat_input("Type your message..."):
     responses = get_llm_responses(messages, cluster)
 
     response_items = list(responses.items())
+    predicted_model = CLUSTERS[cluster]["top_models"][0]
+
 
     if len(response_items) >= 2:
 
@@ -432,6 +612,7 @@ if prompt := st.chat_input("Type your message..."):
             "model_b": response_items[1][0],
             "response_b": response_items[1][1],
 
+            "predicted_model": predicted_model,
             "selected_model": None
         })
 
