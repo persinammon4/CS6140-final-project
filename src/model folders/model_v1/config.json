@@ -1,0 +1,40 @@
+{
+  "model_version": "v1",
+  "K": 9,
+  "lam_update": 100.0,
+  "type_labels": {
+    "0": "AI and models",
+    "1": "Calculations",
+    "2": "Programming",
+    "3": "Explanations",
+    "4": "Generating/Building",
+    "5": "Troubleshooting",
+    "6": "Creative writing",
+    "7": "Business and Education",
+    "8": "Comparison and shopping"
+  },
+  "encoder_name": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_dim": 384,
+  "embedding_recipe": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "prompt_max_characters": 1000,
+    "normalize_embeddings": true,
+    "dtype": "float32",
+    "one_vector_per_distinct_prompt": true
+  },
+  "split_seed": 42,
+  "date": "2026-11-17",
+  "git_hash": null,
+  "dataset_id": "lmarena-ai/arena-human-preference-140k",
+  "feature_names": [
+    "log_words",
+    "log_headers",
+    "log_bullets",
+    "log_bold",
+    "log_code",
+    "refusal"
+  ],
+  "confidence_definition": "1 - d1/d2, where d1 and d2 are the distances to the nearest and second-nearest center. Not a probability.",
+  "encoder_note": "Recipe read from Person 1's notebook (Project_Kayla_Part.ipynb): the prompt is cut to its first 1,000 characters, encoded with sentence-transformers/all-MiniLM-L6-v2 with normalize_embeddings=True, stored as float32. Demo pair prompts must use exactly this.",
+  "frozen_on": "2026-11-09"
+}

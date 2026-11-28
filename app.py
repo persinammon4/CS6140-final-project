@@ -3,6 +3,13 @@ import streamlit as st
 from collections import Counter
 import uuid
 import numpy as np
+import pandas as pd
+from sentence_transformers import SentenceTransformer
+from dotenv import load_dotenv
+import os
+from openai import OpenAI
+from anthropic import Anthropic
+from google import genai
 
 # -----------------------------
 # Page configuration
@@ -20,49 +27,146 @@ st.caption("Simulate conversations and automatically classify sessions.")
 # Cluster definitions
 # -----------------------------
 
-# for interpretability, will need to label the clusters
-# as something on why they were clustered together, 
-# with optimal k as found out in EDA by Kayla
+@st.cache_data
+def load_data():
+    centers = np.load("src/data/centers.npy")
+    # load in parquet files and joing on cluster_id for top_models per cluster
+    df_models = pd.read_parquet("src/CleanData_And_Results/clean_en.parquet")
+    df_clusters = pd.read_parquet("src/data/clusters.parquet")
+    return {"centers": centers, "LLMs": df_models, "clusters": df_clusters}
 
-CLUSTERS = {
-    "Billing": {
-        "color": "#3498DB",
-        "keywords": [
-            "payment", "bill", "billing", "charge",
-            "refund", "invoice", "price", "subscription"
-        ],
-        "response": "I can help you with billing and payment questions."
-    },
-    "Technical Support": {
-        "color": "#E67E22",
-        "keywords": [
-            "error", "bug", "crash", "broken",
-            "technical", "software", "install", "code"
-        ],
-        "response": "Let's troubleshoot that technical issue."
-    },
-    "Account Access": {
-        "color": "#9B59B6",
-        "keywords": [
-            "password", "login", "account", "locked",
-            "sign in", "username", "authentication"
-        ],
-        "response": "I can help you recover access to your account."
-    },
-    "Product Feedback": {
-        "color": "#27AE60",
-        "keywords": [
-            "feature", "suggestion", "feedback", "improve",
-            "recommend", "design", "experience"
-        ],
-        "response": "Thanks for sharing your feedback! I'd love to hear more."
-    },
-    "Other": {
-        "color": "#95A5A6",
-        "keywords": [],
-        "response": "Thanks for reaching out! How else can I help?"
-    }
-}
+
+LABELS = {0: "AI and models", 1: "Calculations", 2: "Programming", 3: "Explanations",
+        4: "Genrating/Building", 5: "Troubleshooting", 6: "Creative writing",
+        7: "Business and Education", 8: "Comparison and shopping"}
+COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'cyan', 'pink', 'black']
+
+
+@st.cache_resource
+def load_api_keys():
+    # Based on the data, these were the winning models
+    # gemini-2.5-pro
+    # gemini-2.5-flash   
+    # claude-opus-4-20250514   
+    # o3-2025-04-16   
+    load_dotenv()
+    gemini_client = genai.Client(
+    api_key=os.getenv("GEMINI_API_KEY")
+    )
+    claude_client = Anthropic(
+    api_key=os.getenv("ANTHROPIC_API_KEY")
+    )
+    openai_client = OpenAI(
+    api_key=os.getenv("OPENAI_API_KEY")
+    )
+    clients = {}
+    clients["gemini-2.5-pro"] = gemini_client
+    clients["gemini-2.5-flash"] = gemini_client
+    clients["o3-2025-04-16"] = openai_client
+    clients["claude-opus-4-20250514"] = claude_client
+    return clients
+
+def get_llm_responses(messages, cluster_id):
+    all_responses = {}
+    for model in CLUSTERS[cluster_id]["top_models"]:
+        client = CLIENTS[model]
+
+        if model.startswith("gemini"):
+            if model == "gemini-2.5-pro":
+                model = "gemini-3.8-flash"
+            elif model == "gemini-2.5-flash":
+                model = "gemini-3.5-flash-lite"
+
+            gemini_messages = [
+            {
+                "role": "user" if msg["role"] == "user" else "model",
+                "parts": [{"text": msg["content"]}]
+            }
+            for msg in messages
+]
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=gemini_messages
+                )
+                all_responses[model] = response.text
+            except Exception as e:
+                all_responses[model] = (
+                    f"⚠️ Unable to generate response: {str(e)}"
+                )
+
+        elif model.startswith("claude"):
+            response = client.messages.create(
+                model=model,
+                max_tokens=1024,
+                messages=messages
+            )
+            try:
+                all_responses[model] = response.content[0].text
+            except Exception as e:
+                all_responses[model] = (
+                    f"⚠️ Unable to generate response: {str(e)}"
+                )
+        elif model.startswith("o3"):
+            response = client.responses.create(
+                model=model,
+                input=messages
+            )
+            try:
+                all_responses[model] = response.output_text
+
+            except Exception as e:
+                all_responses[model] = (
+                    f"⚠️ Unable to generate response: {str(e)}"
+                )
+    return all_responses
+
+@st.cache_data
+def setup_clusters():
+
+    clusters = {}
+
+    data_dict = load_data()
+    # optimal k = 9 as found out in EDA by Kayla
+    K_CHOSEN = data_dict["centers"].shape[0]
+
+
+    # join data_dict["LLMs"] and data_dict["clusters"] on id and return top two LLMs
+    merged = data_dict["LLMs"].merge(
+    data_dict["clusters"],
+    on="id",
+    how="inner"
+    )
+    merged["winning_model"] = np.where(
+    merged["winner"] == "model_a",
+    merged["model_a"],
+    merged["model_b"]
+    )
+    top_two = (
+    merged.groupby(["cluster", "winning_model"])
+    .size()
+    .reset_index(name="wins")
+    .sort_values("wins", ascending=False)
+    .groupby("cluster")
+    .head(2)
+    .reset_index(drop=True)
+    )
+
+    for i in range(K_CHOSEN):
+        models = top_two[top_two["cluster"] == i]["winning_model"].tolist()
+        clusters[i] = {
+            "number": i,
+            "color": COLORS[i],
+            "label": LABELS[i],
+            "centroid": data_dict["centers"][i],
+            "top_models": models
+        }
+
+    return clusters
+
+CLIENTS = load_api_keys()
+CLUSTERS = setup_clusters()
+
 
 # -----------------------------
 # Session initialization
@@ -82,36 +186,34 @@ if "sessions" not in st.session_state:
 # Classification
 # -----------------------------
 def classify_session(messages):
-    """Classify a conversation using keyword frequency."""
+    """Classify a conversation using distance to closest k-means centroid."""
 
     user_text = " ".join(
         msg["content"].lower()
         for msg in messages
         if msg["role"] == "user"
-    )
+    ) # takes all user messages until this point
 
-    scores = {}
+    # codes, uniques = pd.factorize(user_text)
 
-    for cluster, info in CLUSTERS.items():
-        if cluster == "Other":
-            continue
+    # #embed it
+    # model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+    # emb = model.encode(list(uniques), batch_size=128, show_progress_bar=True,
+    #                 normalize_embeddings=True).astype("float32")
 
-        # replace with softmax to output probabilities of each
-        # class, instead of using keyword tallies
-        scores[cluster] = sum(
-            user_text.count(keyword)
-            for keyword in info["keywords"]
-        )
+    # # find distance
+    # def dist(x,y):
+    #     # dist between two points in space, Euclidean
+    #     pass
 
-    if not scores or max(scores.values()) == 0:
-        return "Other"
+    # scores = dict()
 
-    return max(scores, key=scores.get)
+    # for cluster, info in CLUSTERS.items():
+    #     scores[cluster] = dist(info["centroid"], emb)
 
-
-def get_cluster_color(cluster):
-    return CLUSTERS[cluster]["color"]
-
+    # return min(scores, key=scores.get) # returns cluster name
+    return 0
+    
 
 # -----------------------------
 # Sidebar: session management
@@ -185,7 +287,7 @@ active = st.session_state.sessions[
 
 messages = active["messages"]
 cluster = classify_session(messages)
-color = get_cluster_color(cluster)
+color = COLORS[cluster]
 
 # Cluster information
 col1, col2 = st.columns([3, 1])
@@ -234,11 +336,17 @@ if prompt := st.chat_input("Type your message..."):
     cluster = classify_session(messages)
 
     # Generate a simple simulated response
-    response = CLUSTERS[cluster]["response"]
+    responses = get_llm_responses(messages, cluster)
 
     messages.append({
         "role": "assistant",
-        "content": response
+        "content": "\n\n".join(
+        f"{model}: {response}"
+        for model, response in responses.items()
+        )
     })
 
     st.rerun()
+
+
+

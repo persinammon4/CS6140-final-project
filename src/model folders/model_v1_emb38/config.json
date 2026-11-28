@@ -1,0 +1,39 @@
+{
+  "model_version": "v1-emb38",
+  "K": 9,
+  "lam_update": 100.0,
+  "update_lambdas": {
+    "global_update": 100.0,
+    "user_only": 30.0,
+    "cluster_update": 100.0
+  },
+  "type_labels": {
+    "0": "AI and models",
+    "1": "Calculations",
+    "2": "Programming",
+    "3": "Explanations",
+    "4": "Generating/Building",
+    "5": "Troubleshooting",
+    "6": "Creative writing",
+    "7": "Business and Education",
+    "8": "Comparison and shopping"
+  },
+  "feature_set": "38 = 6 style features + 32 embedding features",
+  "headline_feature_set": "emb38",
+  "encoder_name": "sentence-transformers/all-MiniLM-L6-v2",
+  "embedding_dim": 384,
+  "embedding_recipe": {
+    "model": "sentence-transformers/all-MiniLM-L6-v2",
+    "prompt_max_characters": 1000,
+    "response_max_characters": 1000,
+    "normalize_embeddings": true,
+    "dtype": "float32"
+  },
+  "response_vector": "per response: 6 style numbers (log counts, refusal flag) followed by embedding @ svd32_components.T (32 numbers); dx = A minus B, divided by scaler.scale",
+  "split_seed": 42,
+  "date": "2026-11-17",
+  "git_hash": null,
+  "dataset_id": "lmarena-ai/arena-human-preference-140k",
+  "frozen_on": "2026-11-17",
+  "confidence_definition": "1 - d1/d2, where d1 and d2 are the distances to the nearest and second-nearest center. Not a probability."
+}
