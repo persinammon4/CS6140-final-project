@@ -66,8 +66,43 @@ def load_api_keys():
     clients["claude-opus-4-20250514"] = claude_client
     return clients
 
+def build_api_history(messages):
+    history = []
+
+    for msg in messages:
+
+        if msg.get("role") == "user":
+            history.append({
+                "role": "user",
+                "content": msg["content"]
+            })
+
+        elif "comparison_id" in msg:
+            selected = msg.get("selected_model")
+
+            if selected == msg["model_a"]:
+                response = msg["response_a"]
+            elif selected == msg["model_b"]:
+                response = msg["response_b"]
+            else:
+                continue
+
+            history.append({
+                "role": "assistant",
+                "content": response
+            })
+
+        elif msg.get("role") == "assistant" and "content" in msg:
+            history.append({
+                "role": "assistant",
+                "content": msg["content"]
+            })
+
+    return history
+
 def get_llm_responses(messages, cluster_id):
     all_responses = {}
+    history = build_api_history(messages)
     for model in CLUSTERS[cluster_id]["top_models"]:
         client = CLIENTS[model]
 
@@ -82,8 +117,7 @@ def get_llm_responses(messages, cluster_id):
                 "role": "user" if msg["role"] == "user" else "model",
                 "parts": [{"text": msg["content"]}]
             }
-            for msg in messages
-]
+            for msg in history]
             try:
                 response = client.models.generate_content(
                     model=model,
@@ -96,23 +130,23 @@ def get_llm_responses(messages, cluster_id):
                 )
 
         elif model.startswith("claude"):
-            response = client.messages.create(
-                model=model,
-                max_tokens=1024,
-                messages=messages
-            )
             try:
+                response = client.messages.create(
+                    model=model,
+                    max_tokens=1024,
+                    messages=history
+                )
                 all_responses[model] = response.content[0].text
             except Exception as e:
                 all_responses[model] = (
                     f"⚠️ Unable to generate response: {str(e)}"
                 )
         elif model.startswith("o3"):
-            response = client.responses.create(
-                model=model,
-                input=messages
-            )
             try:
+                response = client.responses.create(
+                    model=model,
+                    input=history
+                )
                 all_responses[model] = response.output_text
 
             except Exception as e:
@@ -181,6 +215,9 @@ if "sessions" not in st.session_state:
     }
     st.session_state.active_session = first_id
     st.session_state.session_counter = 1
+
+if "feedback" not in st.session_state:
+    st.session_state.feedback = []
 
 # -----------------------------
 # Classification
@@ -266,7 +303,7 @@ with st.sidebar:
                             border-radius:50%;
                             background-color:{color};">
                 </div>
-                <div style="flex:1;">{cluster}</div>
+                <div style="flex:1;">{cluster+1}</div>
                 <b>{count}</b>
             </div>
             """,
@@ -314,13 +351,54 @@ st.caption("Current session classification")
 
 st.divider()
 
-# Display chat history
-if not messages:
-    st.info("Start a conversation to determine its cluster.")
 
+# -----------------------------
+# Display chat history
+# -----------------------------
 for message in messages:
-    with st.chat_message(message["role"]):
-        st.write(message["content"])
+
+    if message["role"] == "user":
+        with st.chat_message("user"):
+            st.markdown(message["content"])
+
+    elif "comparison_id" in message:
+
+        col_a, col_b = st.columns(2)
+
+        with col_a:
+            with st.container(border=True):
+                st.markdown(f"**{message['model_a']}**")
+                st.markdown(message["response_a"])
+
+                if st.button(
+                    "Choose this response",
+                    key=f"choose_a_{message['comparison_id']}",
+                    use_container_width=True
+                ):
+                    message["selected_model"] = message["model_a"]
+                    st.rerun()
+
+        with col_b:
+            with st.container(border=True):
+                st.markdown(f"**{message['model_b']}**")
+                st.markdown(message["response_b"])
+
+                if st.button(
+                    "Choose this response",
+                    key=f"choose_b_{message['comparison_id']}",
+                    use_container_width=True
+                ):
+                    message["selected_model"] = message["model_b"]
+                    st.rerun()
+
+        if message["selected_model"]:
+            st.caption(
+                f"Selected: {message['selected_model']}"
+            )
+
+    elif message["role"] == "assistant":
+        with st.chat_message("assistant"):
+            st.markdown(message["content"])
 
 # -----------------------------
 # Chat input and response
@@ -335,18 +413,37 @@ if prompt := st.chat_input("Type your message..."):
     # Reclassify after the new user message
     cluster = classify_session(messages)
 
-    # Generate a simple simulated response
+    # Generate responses from both models
     responses = get_llm_responses(messages, cluster)
 
-    messages.append({
-        "role": "assistant",
-        "content": "\n\n".join(
-        f"{model}: {response}"
-        for model, response in responses.items()
-        )
-    })
+    response_items = list(responses.items())
+
+    if len(response_items) >= 2:
+
+        messages.append({
+            "role": "assistant",
+            "comparison_id": str(uuid.uuid4()),
+            "prompt": prompt,
+            "cluster_id": cluster,
+
+            "model_a": response_items[0][0],
+            "response_a": response_items[0][1],
+
+            "model_b": response_items[1][0],
+            "response_b": response_items[1][1],
+
+            "selected_model": None
+        })
+
+    elif len(response_items) == 1:
+        st.warning("Only one model returned a response.")
+
+        messages.append({
+            "role": "assistant",
+            "content": response_items[0][1]
+        })
+
+    else:
+        st.error("Neither model returned a response.")
 
     st.rerun()
-
-
-
