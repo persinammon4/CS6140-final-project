@@ -1,5 +1,4 @@
 # CS614-final-project
-=
 
 The "cold start problem" refers to recommendation systems, where techniques such as collaborative filtering fail due to a lack of historical user-system interactions. 
 
