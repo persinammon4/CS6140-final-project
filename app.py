@@ -1,4 +1,3 @@
-
 import streamlit as st
 from collections import Counter
 import uuid
@@ -11,6 +10,7 @@ from openai import OpenAI
 from anthropic import Anthropic
 from google import genai
 import json
+import random
 
 # -----------------------------
 # Page configuration
@@ -41,6 +41,17 @@ LABELS = {0: "AI and models", 1: "Calculations", 2: "Programming", 3: "Explanati
         4: "Genrating/Building", 5: "Troubleshooting", 6: "Creative writing",
         7: "Business and Education", 8: "Comparison and shopping"}
 COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'cyan', 'pink', 'black']
+
+# Deprecated model names (from the data) -> models actually called today
+MODEL_ALIASES = {
+    "claude-opus-4-20250514": "claude-opus-4-8",
+    "gemini-2.5-pro": "gemini-3.8-flash",
+    "gemini-2.5-flash": "gemini-3.5-flash-lite",
+}
+
+
+def resolve_model(model):
+    return MODEL_ALIASES.get(model, model)
 
 
 @st.cache_resource
@@ -104,16 +115,15 @@ def build_api_history(messages):
 def get_llm_responses(messages, cluster_id):
     all_responses = {}
     history = build_api_history(messages)
-    for model in CLUSTERS[cluster_id]["top_models"]:
-        client = CLIENTS[model]
+    for original_model in CLUSTERS[cluster_id]["top_models"]:
+        client = CLIENTS.get(original_model)
+        model = resolve_model(original_model)
 
-        # hardcoding updates for deprecated models
-        if model == "claude-opus-4-20250514":
-            model = "claude-opus-4-8"
-        elif model == "gemini-2.5-pro":
-            model = "gemini-3.8-flash"
-        elif model == "gemini-2.5-flash":
-            model = "gemini-3.5-flash-lite"
+        if client is None:
+            all_responses[model] = (
+                f"⚠️ No API client configured for {original_model}"
+            )
+            continue
 
         if model.startswith("gemini"):
 
@@ -192,8 +202,14 @@ def setup_clusters():
     )
 
     for i in range(K_CHOSEN):
-        models = top_two[top_two["cluster"] == i]["winning_model"].tolist()
+        sub = top_two[top_two["cluster"] == i]
+        models = sub["winning_model"].tolist()
+        prior_wins = {
+            resolve_model(m): int(w)
+            for m, w in zip(sub["winning_model"], sub["wins"])
+        }
         clusters[i] = {
+            "prior_wins": prior_wins,
             "number": i,
             "color": COLORS[i],
             "label": LABELS[i],
@@ -288,6 +304,42 @@ def classify_session(messages):
     return min(scores, key=scores.get)
 
 
+PRIOR_STRENGTH = 5  # historical data counts as this many "votes" in total
+
+
+def predict_model(cluster_id, sessions):
+    """Predict which of OUR current models the user will pick for this cluster.
+
+    Historical win shares (from the old models) act as a prior worth
+    PRIOR_STRENGTH votes; every real selection made in the app adds a vote
+    for the model that was actually chosen. Ties fall back to history.
+    """
+    info = CLUSTERS[cluster_id]
+    candidates = [resolve_model(m) for m in info["top_models"]]
+
+    if not candidates:
+        return None
+
+    prior = info.get("prior_wins", {})
+    total = sum(prior.get(m, 0) for m in candidates) or 1
+
+    live = Counter()
+    for session in sessions.values():
+        for msg in session["messages"]:
+            if (
+                "comparison_id" in msg
+                and msg.get("cluster_id") == cluster_id
+                and msg.get("selected_model")
+            ):
+                live[msg["selected_model"]] += 1
+
+    scores = {
+        m: PRIOR_STRENGTH * prior.get(m, 0) / total + live[m]
+        for m in candidates
+    }
+    return max(candidates, key=scores.get)  # first max wins ties
+
+
 def calculate_model_metrics(sessions):
 
     comparisons = []
@@ -309,7 +361,7 @@ def calculate_model_metrics(sessions):
             if predicted is None:
                 cluster_id = msg["cluster_id"]
                 models = CLUSTERS[cluster_id]["top_models"]
-                predicted = models[0] if models else None
+                predicted = resolve_model(models[0]) if models else None
 
             if predicted is not None:
                 comparisons.append({
@@ -509,7 +561,7 @@ with st.sidebar:
                             border-radius:50%;
                             background-color:{color};">
                 </div>
-                <div style="flex:1;">{cluster+1}</div>
+                <div style="flex:1;">{info["label"]}</div>
                 <b>{count}</b>
             </div>
             """,
@@ -619,7 +671,7 @@ with col2:
                     border-radius:8px;
                     text-align:center;
                     font-weight:bold;">
-            {cluster+1}
+            {CLUSTERS[cluster]["label"]}
         </div>
         """,
         unsafe_allow_html=True
@@ -658,18 +710,22 @@ for message in messages:
 
         with col_b:
             with st.container(border=True):
-                st.markdown(f"**{message['model_b']}**")
-                st.markdown(message["response_b"])
+                if message["model_b"] is None:
+                    st.markdown("**No second model**")
+                    st.caption("Only one model returned a response.")
+                else:
+                    st.markdown(f"**{message['model_b']}**")
+                    st.markdown(message["response_b"])
 
-                if st.button(
-                    "Choose this response",
-                    key=f"choose_b_{message['comparison_id']}",
-                    use_container_width=True
-                ):
-                    message["selected_model"] = message["model_b"]
-                    st.rerun()
+                    if st.button(
+                        "Choose this response",
+                        key=f"choose_b_{message['comparison_id']}",
+                        use_container_width=True
+                    ):
+                        message["selected_model"] = message["model_b"]
+                        st.rerun()
 
-        if message["selected_model"]:
+        if message.get("selected_model"):
             st.caption(
                 f"Selected: {message['selected_model']}"
             )
@@ -688,52 +744,46 @@ if prompt := st.chat_input("Type your message..."):
         "content": prompt
     })
 
+    # Show the user's message right away (the history loop above already ran,
+    # so without this it only appears after the LLM calls finish)
+    with st.chat_message("user"):
+        st.markdown(prompt)
+
     # Reclassify after the new user message
     cluster = classify_session(messages)
 
     # Generate responses from both models
-    responses = get_llm_responses(messages, cluster)
+    with st.spinner("Getting model responses..."):
+        responses = get_llm_responses(messages, cluster)
 
     response_items = list(responses.items())
-    predicted_model = CLUSTERS[cluster]["top_models"][0]
+    # Predict BEFORE the user selects anything, so it is never leaked
+    predicted_model = predict_model(cluster, st.session_state.sessions)
 
+    # Randomize left/right so the predicted model isn't always model A
+    random.shuffle(response_items)
 
-    if len(response_items) >= 2:
+    # Always append a card so it never silently disappears
+    # (st.warning/st.error before st.rerun() get wiped, so errors live in the card)
+    if not response_items:
+        response_items = [
+            ("error", "⚠️ No model returned a response. Check API keys and model names.")
+        ]
 
-        messages.append({
-            "role": "assistant",
-            "comparison_id": str(uuid.uuid4()),
-            "prompt": prompt,
-            "cluster_id": cluster,
+    messages.append({
+        "role": "assistant",
+        "comparison_id": str(uuid.uuid4()),
+        "prompt": prompt,
+        "cluster_id": cluster,
 
-            "model_a": response_items[0][0],
-            "response_a": response_items[0][1],
+        "model_a": response_items[0][0],
+        "response_a": response_items[0][1],
 
-            "model_b": response_items[1][0],
-            "response_b": response_items[1][1],
+        "model_b": response_items[1][0] if len(response_items) > 1 else None,
+        "response_b": response_items[1][1] if len(response_items) > 1 else None,
 
-            "predicted_model": predicted_model,
-            "selected_model": None
-        })
-
-    elif len(response_items) == 1:
-        st.warning("Only one model returned a response.")
-
-
-        messages.append({
-            "role": "assistant",
-            "comparison_id": str(uuid.uuid4()),
-            "prompt": prompt,
-            "cluster_id": cluster,
-            "model_a": response_items[0][0],
-            "response_a": response_items[0][1],
-            "model_b": None,
-            "response_b": None,
-            "predicted_model": predicted_model,
-            "selected_model": None
-        })
-
-    else:
-        st.error("Neither model returned a response.")
+        "predicted_model": predicted_model,
+        "selected_model": None
+    })
 
     st.rerun()
