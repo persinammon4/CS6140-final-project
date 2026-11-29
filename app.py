@@ -10,6 +10,7 @@ import os
 from openai import OpenAI
 from anthropic import Anthropic
 from google import genai
+import json
 
 # -----------------------------
 # Page configuration
@@ -377,6 +378,86 @@ def calculate_model_metrics(sessions):
 
     return summary, metrics
 
+def export_sessions_to_csv(sessions):
+
+    rows = []
+
+    for session_id, session in sessions.items():
+
+        messages = session["messages"]
+
+        # Classify session
+        cluster_id = classify_session(messages)
+
+        # Calculate metrics for this individual session
+        summary, model_metrics = calculate_model_metrics({
+            session_id: session
+        })
+
+        # Count message types
+        user_messages = sum(
+            msg.get("role") == "user"
+            for msg in messages
+        )
+
+        comparisons = [
+            msg for msg in messages
+            if "comparison_id" in msg
+        ]
+
+        # Handle sessions without completed comparisons
+        if summary is not None:
+            accuracy = summary["accuracy"]
+            precision = summary["precision"]
+            recall = summary["recall"]
+            correct = summary["correct"]
+            total = summary["total"]
+
+            per_model_metrics = model_metrics.to_dict(
+                orient="records"
+            )
+        else:
+            accuracy = None
+            precision = None
+            recall = None
+            correct = 0
+            total = 0
+            per_model_metrics = []
+
+        # One row per session
+        rows.append({
+
+            "session_id": session_id,
+            "session_name": session["name"],
+
+            "cluster_id": cluster_id,
+            "cluster_label": CLUSTERS[cluster_id]["label"],
+
+            "message_count": len(messages),
+            "user_message_count": user_messages,
+            "comparison_count": len(comparisons),
+
+            "accuracy": accuracy,
+            "macro_precision": precision,
+            "macro_recall": recall,
+
+            "correct_predictions": correct,
+            "total_predictions": total,
+
+            # Nested data stored as JSON strings
+            "message_history": json.dumps(
+                messages,
+                ensure_ascii=False
+            ),
+
+            "per_model_metrics": json.dumps(
+                per_model_metrics,
+                ensure_ascii=False
+            )
+        })
+
+    return pd.DataFrame(rows)
+
 # -----------------------------
 # Sidebar: session management
 # -----------------------------
@@ -438,6 +519,25 @@ with st.sidebar:
     st.divider()
     st.caption(
         f"Total sessions: {len(st.session_state.sessions)}"
+    )
+
+    st.divider()
+
+    st.subheader("Export Data")
+
+    # Generate CSV
+    export_df = export_sessions_to_csv(
+        st.session_state.sessions
+    )
+
+    csv_data = export_df.to_csv(index=False)
+
+    st.download_button(
+        label="📥 Download Session Data (CSV)",
+        data=csv_data,
+        file_name="chat_sessions_export.csv",
+        mime="text/csv",
+        use_container_width=True
     )
 
     
@@ -619,9 +719,18 @@ if prompt := st.chat_input("Type your message..."):
     elif len(response_items) == 1:
         st.warning("Only one model returned a response.")
 
+
         messages.append({
             "role": "assistant",
-            "content": response_items[0][1]
+            "comparison_id": str(uuid.uuid4()),
+            "prompt": prompt,
+            "cluster_id": cluster,
+            "model_a": response_items[0][0],
+            "response_a": response_items[0][1],
+            "model_b": None,
+            "response_b": None,
+            "predicted_model": predicted_model,
+            "selected_model": None
         })
 
     else:
