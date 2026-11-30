@@ -1,0 +1,10 @@
+# Versions the ML results were produced with (Google Colab, Python 3.13.18).
+# The demo and the cloud app need only numpy (features.py and personalize.py).
+# The other packages are for the ML notebooks.
+numpy==2.4.6
+pandas==2.2.3
+pyarrow==23.0.1
+matplotlib==3.10.0
+scipy==1.16.3
+scikit-learn==1.6.1
+joblib==1.6.0

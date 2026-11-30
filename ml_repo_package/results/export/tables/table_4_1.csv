@@ -1,0 +1,9 @@
+comparison,feature set,ci_first,ci_stays,point_first
+M1: user's kind + votes vs one model for everyone,38 features,none,none,1
+M1: user's kind + votes vs one model for everyone,6 features,10,10,1
+M1b: everyone's model + votes vs one model for everyone,38 features,none,none,1
+M1b: everyone's model + votes vs one model for everyone,6 features,none,none,1
+M2: user's kind + votes vs the user's kind alone (the project's original question),38 features,10,none,3
+M2: user's kind + votes vs the user's kind alone (the project's original question),6 features,none,none,10
+M6: start from the user's kind vs start from everyone's model,38 features,none,none,3
+M6: start from the user's kind vs start from everyone's model,6 features,20,20,1

@@ -1,0 +1,8 @@
+method,k=0,k=1,k=3,k=5,k=10,k=20
+longer (always pick the longer answer),0.5813,0.5813,0.5813,0.5813,0.5813,0.5813
+global (one model for everyone),0.5746,0.5746,0.5746,0.5746,0.5746,0.5746
+"prompt_type (model for the kind of question, no user votes)",0.5752,0.5752,0.5752,0.5752,0.5752,0.5752
+"type_only (model for the user's kind, guessed from their first k questions)",0.5767,0.5767,0.5778,0.5745,0.5756,0.5777
+user_only (learns only from the user's votes),0.5000,0.4865,0.4911,0.4871,0.5021,0.5119
+"global_update (everyone's model, adjusted by the user's votes)",0.5746,0.5756,0.5754,0.5705,0.5772,0.5720
+"cluster_update (user's kind model, adjusted by the user's votes)",0.5767,0.5747,0.5786,0.5766,0.5826,0.5829

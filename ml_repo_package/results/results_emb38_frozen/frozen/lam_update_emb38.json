@@ -1,0 +1,9 @@
+{
+  "global_lambda": 300.0,
+  "cluster_prior_lambda": 1000.0,
+  "update_lambdas": {
+    "global_update": 100.0,
+    "user_only": 30.0,
+    "cluster_update": 100.0
+  }
+}

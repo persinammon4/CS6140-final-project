@@ -1,0 +1,7 @@
+check,feature set,M1: user's kind + votes vs one model for everyone,M1b: everyone's model + votes vs one model for everyone,M2: user's kind + votes vs the user's kind alone
+"all test votes, all users",38 features,none / none,none / none,10 / none
+"all test votes, all users",6 features,10 / 10,none / none,none / none
+first 20 test votes only,38 features,none / none,none / none,10 / none
+first 20 test votes only,6 features,none / none,none / none,none / none
+users whose pool and test votes share a session removed (175 of 191 kept),38 features,10 / none,none / none,10 / none
+users whose pool and test votes share a session removed (175 of 191 kept),6 features,none / none,none / none,none / none

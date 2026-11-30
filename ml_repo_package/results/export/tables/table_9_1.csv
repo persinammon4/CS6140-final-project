@@ -1,0 +1,6 @@
+taste size,plain model's accuracy,a model that knows the taste,headroom,"gain from learning 20 votes, in points",after how many votes it clearly helps (ci_first / ci_stays)
+0 (none),0.5801,0.5801,+0.0000,"+0.01 [+0.00, +0.02]",none / none
+0.5,0.5742,0.5751,+0.0009,"-0.37 [-0.72, -0.02] \* (a small loss)",none / none
+1,0.5702,0.5821,+0.0119,"+0.07 [-0.26, +0.42]",10 / none
+2,0.5776,0.6240,+0.0464,"+0.38 [-0.45, +1.26]",none / none
+4,0.5598,0.6810,+0.1212,"+7.47 [+6.01, +9.02] \*",1 / 1

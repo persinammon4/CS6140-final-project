@@ -1,0 +1,17 @@
+feature_set,comparison,metric,ci_first,ci_stays,point_first
+lenfmt6,cluster_update minus global,accuracy,10.0,10.0,1.0
+lenfmt6,cluster_update minus global,logloss,,,
+lenfmt6,cluster_update minus type_only,accuracy,,,10.0
+lenfmt6,cluster_update minus type_only,logloss,,,1.0
+lenfmt6,global_update minus global,accuracy,,,1.0
+lenfmt6,global_update minus global,logloss,,,1.0
+lenfmt6,cluster_update minus global_update,accuracy,20.0,20.0,1.0
+lenfmt6,cluster_update minus global_update,logloss,,,
+emb38,cluster_update minus global,accuracy,,,1.0
+emb38,cluster_update minus global,logloss,,,1.0
+emb38,cluster_update minus type_only,accuracy,10.0,,3.0
+emb38,cluster_update minus type_only,logloss,1.0,,1.0
+emb38,global_update minus global,accuracy,,,1.0
+emb38,global_update minus global,logloss,,,1.0
+emb38,cluster_update minus global_update,accuracy,,,3.0
+emb38,cluster_update minus global_update,logloss,,,1.0

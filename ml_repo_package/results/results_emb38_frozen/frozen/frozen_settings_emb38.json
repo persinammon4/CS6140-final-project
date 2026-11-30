@@ -1,0 +1,71 @@
+{
+  "frozen_on": "2026-11-17",
+  "meaning": "Settings for the 38-feature model, chosen on VALIDATION data only. The final test-user run must use exactly these and change nothing else.",
+  "features": "6 style features + 32 numbers (A minus B response embeddings from Kayla's pipeline, TruncatedSVD fit on train rows, divided by svd32_scale). 38 in total.",
+  "headline_feature_set": "emb38",
+  "headline_rule": "embeddings are the headline only if the 95% interval (resampling sessions) of the validation log-loss difference (38 minus 6 features, global models, k = 0) is entirely below 0; otherwise the 6-feature model stays the headline. Both are reported in full either way.",
+  "global_lambda": 300.0,
+  "global_lambda_grid": [
+    1,
+    3,
+    10,
+    30,
+    100,
+    300,
+    1000
+  ],
+  "cluster_prior_lambda": 1000.0,
+  "cluster_prior_lambda_grid": [
+    30,
+    100,
+    300,
+    1000,
+    3000,
+    10000,
+    30000
+  ],
+  "update_lambdas": {
+    "global_update": 100.0,
+    "user_only": 30.0,
+    "cluster_update": 100.0
+  },
+  "update_lambda_grid": [
+    0.1,
+    0.3,
+    1,
+    3,
+    10,
+    30,
+    100,
+    300,
+    1000,
+    3000
+  ],
+  "update_lambda_grid_note": "D5 option B extended with 1000 and 3000 for the 38-feature model (declared before tuning, because 38 weights need a stronger pull toward the prior). The 6-feature grid is unchanged.",
+  "lambda_rule": "lowest validation log loss, averaged over k = 1, 3, 5, 10, 20, macro-averaged over the 5 groups; validation users only",
+  "minimal_k_rules": {
+    "ci_first": "smallest k > 0 whose 95% interval of (personalized minus comparison) accuracy is entirely above 0 (the README rule)",
+    "ci_stays": "smallest k whose interval is above 0 and stays above 0 for every larger k tested (the stricter rule, the main one for the report)",
+    "point_first": "first k > 0 where the point estimate is above 0 (secondary)"
+  },
+  "confirmatory_comparisons": [
+    "M1 (main): minimal k, cluster_update vs global, accuracy, macro, with the ci_stays rule; ci_first and point_first reported beside it",
+    "M1b (declared after seeing the validation curve, before any test result): minimal k, global_update vs global, accuracy, macro, same three rules. The update that starts from the global weights; reported beside M1, not instead of it",
+    "M2 (README primary): minimal k, cluster_update vs type_only, accuracy, macro",
+    "M3: prompt_type vs global, log loss, macro (not a blind test for 6 features: Kayla's k = 0 test table was already seen)",
+    "M4: cluster_update vs prompt_type, log loss, macro",
+    "M5: global 38 features vs global 6 features on the test users (does adding embeddings help?)",
+    "M6 (ablation): cluster_update vs global_update, accuracy and log loss, macro (prior = type vs prior = global)"
+  ],
+  "exploratory_note": "Everything else (per-group results, other k, other methods, the sensitivity runs) is exploratory: report intervals and state that no multiple-comparison adjustment was made.",
+  "fingerprints_sha256": {
+    "w_global_emb38.npy": "4bceb3e66eb6aed6b803e1b5c67b966d353ae20c8cd83fb6a16c1bcc96d7dfa9",
+    "w_clusters_emb38.npy": "2566ebe766cf0f874079876a709a2929e9bf98358e9ec90acc20c9c21c5ea36f",
+    "resp_feat32.npy": "11f80d9fab00c04f0ee63a309d6fdace5f5b6dfde44e3029fc094eebefe32cf0",
+    "svd32_scale.npy": "e6aa6c6896c14f9d602f6422afb412f2d267c3eed542ba62889ea59d07eed201",
+    "svd32_components.npy": "73ce83db62ffb330e0a5bd68e1e8eb835ef79a18098ba697673eeae633b5d522",
+    "lambda_values_emb38": "5f63dd387d9741c2232f5748a1d176bbab35ebf8ae2862f37480e0f0d0f896cf"
+  },
+  "test_split_use_before_freeze": "The 191 simulated test users have not been scored with the 38-feature model. Kayla's k = 0 test tables (6 and 38 features) were seen before this freeze. No setting here was chosen using test votes.",
+  "selection_note": "K = 9 was chosen by Kayla on validation votes with the 6-feature model; lam_c and the update lambdas were chosen on validation data. Validation numbers are slightly optimistic: quote test-user numbers as findings."
+}

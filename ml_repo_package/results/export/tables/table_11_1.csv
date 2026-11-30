@@ -1,0 +1,5 @@
+Table,Comes from
+"Section 1, practice numbers",recomputed by the export notebook from the frozen weights and the practice votes (checked against the printed report of notebook A)
+Sections 2 to 8 and 10,"`curve_lenfmt6.csv`, `curve_emb38.csv`, `curve_diffs_lenfmt6.csv`, `curve_diffs_emb38.csv`, `curve_diffs20_*.csv`, `sensitivity_no_shared_session_*.csv`, `set_diffs.csv`, `minimal_k.csv` and `k0_all_test_votes.csv` in `arena/results/final/` (written by notebook B)"
+Section 9,`positive_control_summary_SIMULATED.csv` in `arena/results/positive_control/` (written by notebook D; file names contain SIMULATED)
+Section 7b,`tie_sensitivity_emb.csv` and `tie_rate_by_cluster.csv` in `arena/results/kayla/` (written by Person 1's notebook)

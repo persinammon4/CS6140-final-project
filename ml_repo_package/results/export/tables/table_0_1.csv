@@ -1,0 +1,13 @@
+Name in the tables,In plain words
+longer,Always pick the longer answer. A simple rule to beat.
+global,"One model for everyone, learned from everybody's past votes."
+prompt_type,"The model changes with the kind of question (9 kinds, such as math or code). It does not use the user's votes."
+type_only,"Guess the user's kind from their first k questions, and use that kind's model for them."
+user_only,Start from nothing and learn only from the user's own votes.
+global_update,Start from the one-model-for-everyone and adjust it using the user's votes.
+cluster_update,Start from the user's kind model and adjust it using the user's votes.
+6 features,"The model looks at style only: length, headings, bullet lists, bold text, code blocks, and whether the answer refuses."
+38 features,"Style plus 32 numbers describing how the two answers differ in meaning. This is our main version, because it passed a rule we set before testing."
+kind (type) of question or user,"One of 9 kinds, found automatically by grouping similar questions (for example math, code, creative writing)."
+practice data and test data,"Practice data (the ""validation"" votes) was used to choose settings. The test votes were used once, at the end."
+M1 to M6,Questions we wrote down before looking at the test results (section 3).

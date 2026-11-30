@@ -1,0 +1,21 @@
+file,section,caption
+table_0_1.csv,0,
+table_2a_1.csv,2a,38 features (style + meaning of the answers) = our main version
+table_2a_2.csv,2a,6 features (style only)
+table_2b_1.csv,2b,38 features (style + meaning of the answers) = our main version
+table_2b_2.csv,2b,6 features (style only)
+table_3_1.csv,3,M1. Does adjusting the user's-kind model with their votes beat one model for everyone?** (
+table_3_2.csv,3,"M1b. The same, starting from the one-model-for-everyone** (accuracy; positive = the votes "
+table_3_3.csv,3,M2. Do the user's votes add anything once we already know their kind?** (accuracy; this is
+table_3_4.csv,3,"M6. When learning from votes, is it better to start from the user's kind or from the every"
+table_3_5.csv,3,"M3 and M4 (confidence score, log loss; negative = the first method is better).** M3: does "
+table_3_6.csv,3,M5. Does reading meaning (38 features) beat style only (6 features)?** (same users; 38 min
+table_4_1.csv,4,"In plain words:** this is the project's main question. We say the votes ""clearly help"" at "
+table_6_1.csv,6,In plain words:** we repeated the main comparison (M1: does adjusting the user's-kind mode
+table_6_2.csv,6,"After how many votes do the votes clearly help, under each check?** (ci_first / ci_stays; "
+table_7_1.csv,7,"In plain words:** this repeats Kayla's earlier study. It scores every test vote once, inst"
+table_7b_1.csv,7b,In plain words:** so far we left out the votes where the two answers tied or both were jud
+table_8_1.csv,8,In plain words:** the main results are averages over 5 groups. Here are the groups one by 
+table_9_1.csv,9,"In plain words:** in our data, the pretend users have no personal taste, so a method that "
+table_10_1.csv,10,"In plain words:** each number is the top end of a range, in points. It is the biggest true"
+table_11_1.csv,11,"What to take away:** within 20 votes, learning from a user's own votes adds at most about "

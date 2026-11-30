@@ -1,0 +1,7 @@
+method,k=0,k=1,k=3,k=5,k=10,k=20
+global (one model for everyone),0.6720,0.6720,0.6720,0.6720,0.6720,0.6720
+"prompt_type (model for the kind of question, no user votes)",0.6714,0.6714,0.6714,0.6714,0.6714,0.6714
+"type_only (model for the user's kind, guessed from their first k questions)",0.6725,0.6725,0.6696,0.6702,0.6712,0.6712
+user_only (learns only from the user's votes),0.6931,0.6938,0.6936,0.6940,0.6937,0.6935
+"global_update (everyone's model, adjusted by the user's votes)",0.6720,0.6722,0.6723,0.6726,0.6726,0.6729
+"cluster_update (user's kind model, adjusted by the user's votes)",0.6725,0.6728,0.6700,0.6709,0.6719,0.6722

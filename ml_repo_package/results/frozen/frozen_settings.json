@@ -1,0 +1,88 @@
+{
+  "frozen_on": "2026-11-09",
+  "meaning": "Settings chosen on VALIDATION users. The final run on the 191 TEST users must use exactly these and change nothing else.",
+  "K": 9,
+  "cluster_prior_lambda": 100.0,
+  "update_lambdas": {
+    "cluster_update": 100.0,
+    "global_update": 100.0,
+    "user_only": 10.0
+  },
+  "lambda_rule": "lowest validation log loss, averaged over k = 1, 3, 5, 10, 20, macro-averaged over the 5 groups; validation users only",
+  "lambda_grid": [
+    0.1,
+    0.3,
+    1,
+    3,
+    10,
+    30,
+    100,
+    300
+  ],
+  "k_grid": [
+    0,
+    1,
+    3,
+    5,
+    10,
+    20
+  ],
+  "typing_rule": "type = nearest cluster center to the mean embedding of the first k revealed prompts (k = 0: the first prompt)",
+  "group_rule": "math > creative_writing > code > instruction_following > general (first match wins)",
+  "users": {
+    "votes_per_user": 40,
+    "pool": 20,
+    "test": "20 or more (leftover votes shared out as extra test votes)",
+    "min_users_per_group": 10,
+    "seed": 42,
+    "users_per_split_and_group": {
+      "validation": {
+        "math": 13,
+        "creative_writing": 15,
+        "code": 60,
+        "instruction_following": 12,
+        "general": 90
+      },
+      "test": {
+        "math": 14,
+        "creative_writing": 15,
+        "code": 62,
+        "instruction_following": 12,
+        "general": 88
+      }
+    }
+  },
+  "bootstrap": {
+    "resamples": 1000,
+    "seed": 123,
+    "resample_unit": "users, within each group; then macro-average over the 5 groups"
+  },
+  "methods": [
+    "longer",
+    "global",
+    "prompt_type",
+    "type_only",
+    "user_only",
+    "global_update",
+    "cluster_update"
+  ],
+  "confirmatory_comparisons": [
+    "C1 (README primary): minimal k, cluster_update vs type_only, accuracy, macro, 95% interval above 0",
+    "C2 (README secondary): cluster_update vs global, accuracy, macro, 95% interval above 0",
+    "C3 (declared after the validation results; NOT a blind test, because Person 1's k = 0 per-cluster table on the test votes was already seen: log loss 0.6610 vs 0.6631 for global): prompt_type vs global, log loss, macro. Does the prompt's own type help?",
+    "C4: cluster_update vs prompt_type, log loss, macro. Does the user's history add anything beyond the prompt's own type?"
+  ],
+  "exploratory_note": "Everything else (per-group results, other k, other methods, accuracy vs log loss variants) is exploratory: report it with intervals and state that no multiple-comparison adjustment was made.",
+  "prompt_type_note": "prompt_type has no tuned parameter: each vote is scored with the frozen cluster weights of its own prompt's cluster. It was declared before the simulated test users were scored.",
+  "primary_rule": "minimal k = smallest k > 0 where the 95% interval of (cluster_update minus type_only) accuracy is above 0 (macro)",
+  "fingerprints_sha256": {
+    "w_global.npy": "d8a24e3c41f24077e20233eedfcfa8b07830b0e953513e84476f0574c23b480f",
+    "scaler.json": "5d4056c938f368ce5119167ad6e77bff48fc498af1d43386896a9c639ffe4e08",
+    "w_clusters.npy": "6beb43986cba1df4154578ee38a2e977a11cace2d6df4b76d5eb6672f8883f74",
+    "centers.npy": "a4780a3d143ee3305f92acf9b9185d3de192bb090eaa3042283c1f28b3e7212f",
+    "lambda_values": "3bbb1df309cc38250aec7adab5c0c67454057f37eb53a29b92f907603a6cc3fb",
+    "sim_users_table": "4ba8d553455104953e60f87e680cb3377539ba1f6b63da3c11893c7306c8b474"
+  },
+  "test_split_use_before_freeze": "The 191 simulated TEST USERS have not been scored. The test split's votes were used before only for (a) the global model's final test score in week 1 and (b) Person 1's k = 0 per-cluster table. No setting was chosen using them.",
+  "selection_note": "K = 9 (Person 1) and lam_c = 100 (mine) were chosen on validation votes, so validation estimates for the type-based methods are slightly optimistic. The test-user run is the unbiased estimate; do not quote the validation numbers as findings."
+}
