@@ -1,0 +1,15 @@
+# ML experiments (Ibrahim)
+
+This folder holds the machine learning experiments for the cold-start personalization
+study: how many of a new user's votes a personalized model needs to beat one global model.
+
+| Folder | What is in it |
+|---|---|
+| notebooks/ | The nine notebooks in run order, with notebooks_index.md |
+| docs/ | The interface spec, the limitations notes, the challenges log, the results table (results_table_week3.md), the hardcoding audit and the wording changes |
+| results/ | Numbers only: the final test results, the exported tables and figures, the positive control (files named SIMULATED are not results) and the frozen settings |
+| tests/ | Parity tests that check the model code against saved cases |
+| src/ | split.py and experiment.py. The shared code (features.py, personalize.py) and the model files are in the main src/ folder of the repository |
+| requirements_ml.txt | Package versions used for the experiments |
+
+Start with docs/results_table_week3.md for the results in plain language.
