@@ -38,7 +38,7 @@ def load_data():
 
 
 LABELS = {0: "AI and models", 1: "Calculations", 2: "Programming", 3: "Explanations",
-        4: "Genrating/Building", 5: "Troubleshooting", 6: "Creative writing",
+        4: "Generating/Building", 5: "Troubleshooting", 6: "Creative writing",
         7: "Business and Education", 8: "Comparison and shopping"}
 COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'cyan', 'pink', 'black']
 
@@ -186,6 +186,8 @@ def setup_clusters():
     on="id",
     how="inner"
     )
+    # Decisive votes only (matches the report): ties and both_bad are not wins
+    merged = merged[merged["winner"].isin(["model_a", "model_b"])].copy()
     merged["winning_model"] = np.where(
     merged["winner"] == "model_a",
     merged["model_a"],
