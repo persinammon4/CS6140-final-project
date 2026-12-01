@@ -11,6 +11,8 @@ from anthropic import Anthropic
 from google import genai
 import json
 import random
+from src.features import response_features
+from src.frozen_prediction import predict_model_frozen
 
 # -----------------------------
 # Page configuration
@@ -48,6 +50,7 @@ MODEL_ALIASES = {
     "gemini-2.5-pro": "gemini-3.8-flash",
     "gemini-2.5-flash": "gemini-3.5-flash-lite",
 }
+
 
 
 def resolve_model(model):
@@ -308,39 +311,21 @@ def classify_session(messages):
 
 PRIOR_STRENGTH = 5  # historical data counts as this many "votes" in total
 
+@st.cache_resource
+def load_predict_model_weights():
+    weights = np.load("src/model_folders/model_v1/w_clusters.npy")
 
-def predict_model(cluster_id, sessions):
+    with open("src/model_folders/model_v1/scaler.json", "r") as f:
+        scaler_params = json.load(f)
+
+    return weights, scaler_params
+
+def predict_model(cluster_id, responses, sessions):
     """Predict which of OUR current models the user will pick for this cluster.
-
-    Historical win shares (from the old models) act as a prior worth
-    PRIOR_STRENGTH votes; every real selection made in the app adds a vote
-    for the model that was actually chosen. Ties fall back to history.
     """
-    info = CLUSTERS[cluster_id]
-    candidates = [resolve_model(m) for m in info["top_models"]]
 
-    if not candidates:
-        return None
-
-    prior = info.get("prior_wins", {})
-    total = sum(prior.get(m, 0) for m in candidates) or 1
-
-    live = Counter()
-    for session in sessions.values():
-        for msg in session["messages"]:
-            if (
-                "comparison_id" in msg
-                and msg.get("cluster_id") == cluster_id
-                and msg.get("selected_model")
-            ):
-                live[msg["selected_model"]] += 1
-
-    scores = {
-        m: PRIOR_STRENGTH * prior.get(m, 0) / total + live[m]
-        for m in candidates
-    }
-    return max(candidates, key=scores.get)  # first max wins ties
-
+    # implemented in imported file from src
+    return predict_model_frozen(cluster_id, responses)
 
 def calculate_model_metrics(sessions):
 
@@ -758,9 +743,9 @@ if prompt := st.chat_input("Type your message..."):
     with st.spinner("Getting model responses..."):
         responses = get_llm_responses(messages, cluster)
 
-    response_items = list(responses.items())
+    response_items = list(responses.items()) # the two responses
     # Predict BEFORE the user selects anything, so it is never leaked
-    predicted_model = predict_model(cluster, st.session_state.sessions)
+    predicted_model = predict_model(cluster, response_items, st.session_state.sessions)
 
     # Randomize left/right so the predicted model isn't always model A
     random.shuffle(response_items)
