@@ -42,6 +42,9 @@ def strip_code(text):
 
 def count_features(text, strip=True):
     """Return the raw counts (words, headers, bullets, bold, code_blocks) for one response."""
+    if text is None:
+        return (0,0,0,0,0)
+
     plain = strip_code(text) if strip else text      # text with code blocks removed (or kept, if strip=False)
     lines = plain.split("\n")                        # headers and bullets are decided line by line
     return (len(text.split()),                              # words: split on whitespace, whole response (code included)
@@ -61,4 +64,6 @@ def response_features(text):
     The 5 counts go through log(1 + count) (np.log1p); the refusal flag stays 0 or 1."""
     words, headers, bullets, bold, code = count_features(text)
     logs = np.log1p(np.array([words, headers, bullets, bold, code], dtype=float))   # log(1 + count) for the 5 counts
+    if text is None:
+        return np.concatenate([logs, [0]])                      # then the refusal flag 
     return np.concatenate([logs, [float(refusal_flag(text))]])                      # then the refusal flag

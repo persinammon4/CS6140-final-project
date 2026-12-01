@@ -168,7 +168,7 @@ def get_llm_responses(messages, cluster_id):
                 all_responses[model] = response.output_text
 
             except Exception as e:
-                all_responses[model] = (
+                all_responses[model] =  (
                     f"⚠️ Unable to generate response: {str(e)}"
                 )
     return all_responses
@@ -744,8 +744,14 @@ if prompt := st.chat_input("Type your message..."):
         responses = get_llm_responses(messages, cluster)
 
     response_items = list(responses.items()) # the two responses
+    
     # Predict BEFORE the user selects anything, so it is never leaked
-    predicted_model = predict_model(cluster, response_items, st.session_state.sessions)
+    response_items_parsed = response_items.copy()
+    for i, (model, llm_response) in enumerate(response_items_parsed):
+        if "⚠️ Unable to generate response" in llm_response:
+            response_items_parsed[i] = (model, None)
+    
+    predicted_model = predict_model(cluster, response_items_parsed, st.session_state.sessions)
 
     # Randomize left/right so the predicted model isn't always model A
     random.shuffle(response_items)
