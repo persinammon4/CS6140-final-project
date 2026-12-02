@@ -6,6 +6,11 @@ For our final project, we trained two classifiers based on global and session-sp
 
 We used the Kaggle dataset ["Chatbot Arena Human Preferences dataset (140k)”](https://huggingface.co/datasets/lmarena-ai/arena-human-preference-140k) from Hugging Face, discarding around 50% of the dataset due to it being in a non-English language.
 
+To install the required packages from the requirement.txt file use
+```
+pip install -r requirements.txt
+```
+
 To run the demonstration of our classifiers, clone the repo, run
 
 ```
